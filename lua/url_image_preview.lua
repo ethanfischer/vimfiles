@@ -2,6 +2,8 @@
 -- Kitty graphics protocol (Ghostty, kitty). Everything stays in memory:
 -- curl stdout -> ffmpeg stdin/stdout -> PNG string -> base64 -> terminal.
 -- While the preview is open, + (or =) zooms in 10% and - zooms out.
+-- The preview closes after SHOW_MS. The next preview can open COOLDOWN_MS after
+-- the last one opened; a fetch that fails or is cancelled does not count.
 --
 -- Why not ImageMagick: `magick -` copies stdin to $TMPDIR/magick-XXXX before it
 -- decodes PNG/JPEG/WebP. ffmpeg decodes from the pipe directly.
@@ -19,6 +21,8 @@ local CHUNK_SIZE = 4096
 local TIOCGWINSZ = 0x40087468 -- macOS only
 local ZOOM_STEP = 1.1
 local ZOOM_KEYS = { ['+'] = 1, ['='] = 1, ['-'] = -1 }
+local SHOW_MS = 25 * 1000
+local COOLDOWN_MS = 10 * 60 * 1000
 
 if not pcall(function() return ffi.C.ioctl end) then
   ffi.cdef('int ioctl(int fd, unsigned long request, ...);')
@@ -32,6 +36,8 @@ end
 --   cw, ch, max_w, max_h   cell size and editor box, in pixels
 --   base_w, base_h, steps  first size and zoom steps from it; w, h is the current size
 local state = { gen = 0 }
+-- vim.uv.now() when the last preview opened. Not in state, because close resets state.
+local last_shown
 
 local function send(data)
   if vim.fn.chansend(vim.v.stderr, data) == 0 then
@@ -150,6 +156,12 @@ local function open(config)
   local win = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false,
     vim.tbl_extend('error', config, { style = 'minimal', border = 'rounded', focusable = false }))
   state.win = win
+
+  -- Nvim does not use a window id again, so the timer of a float that is already closed does nothing.
+  last_shown = vim.uv.now()
+  vim.defer_fn(function()
+    if state.win == win then M.close() end
+  end, SHOW_MS)
 
   -- Zoom keys are buffer-local and exist only while the preview is open.
   -- Keep this buffer's own maps for those keys (fugitive and netrw have some) to put back.
@@ -270,6 +282,13 @@ function M.preview(opts)
     end
   end
   opts = vim.tbl_extend('force', defaults, opts)
+
+  if last_shown then
+    local wait = COOLDOWN_MS - (vim.uv.now() - last_shown)
+    if wait > 0 then
+      error(('url_image_preview: next preview in %d s'):format(math.ceil(wait / 1000)), 0)
+    end
+  end
 
   M.close()
   if vim.env.TMUX then

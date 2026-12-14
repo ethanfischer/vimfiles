@@ -60,6 +60,10 @@ nnoremap <leader>nrc :tabe $HOME/appdata/local/nvim/init.vim<CR>
 nnoremap <leader>so :source $HOME/vimfiles/vimrc<CR>
 nnoremap <leader>gso :source $HOME/vimfiles/gvimrc<CR>
 
+" :RandLine [max] - jump to a random line from 1 to max (default: last line)
+command! -nargs=? RandLine call cursor(rand() % (<q-args> ==# '' ? line('$') : str2nr(<q-args>)) + 1, 1)
+nnoremap <leader>ig :<C-u>RandLine <C-r>=v:count ? v:count : ''<CR><CR>
+
 nnoremap <leader>q :q<CR>
 nnoremap <leader>Q :q!<CR>
 nnoremap <c-s> :w<CR>
@@ -158,6 +162,8 @@ if has('nvim')
     autocmd LspAttach * lua vim.diagnostic.config({ virtual_text = false })
     " Toggle diagnostic virtual text
     nnoremap <leader>dt :lua vim.diagnostic.config({ virtual_text = not vim.diagnostic.config().virtual_text })<CR>
+    " Strudel: <leader>mm plays and <leader>mp stops the dev page (~/Music/strudel/nvim.lua)
+    autocmd BufRead,BufNewFile */Music/strudel/*.js,*/Music/strudel/*.ts luafile ~/Music/strudel/nvim.lua
 endif
 
 " Disable CoC virtual text

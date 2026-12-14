@@ -53,12 +53,40 @@ Plug 'neovim/nvim-lspconfig'
 Plug 'simrat39/rust-tools.nvim'
 Plug 'hrsh7th/nvim-cmp'
 Plug 'hrsh7th/cmp-nvim-lsp'
+Plug 'windwp/nvim-autopairs'
 
 
 " Initialize plugin system
 call plug#end()
 
 colorscheme gruvbox
+
+" Diagnostics: a squiggle in a clear color, as in VS Code (Ghostty draws a colored undercurl)
+function! s:DiagnosticSquiggles()
+  hi DiagnosticError guifg=#ff3030 ctermfg=196
+  hi DiagnosticWarn guifg=#e5b000 ctermfg=178
+  hi DiagnosticUnderlineError gui=undercurl cterm=undercurl guisp=#ff3030
+  hi DiagnosticUnderlineWarn gui=undercurl cterm=undercurl guisp=#e5b000
+  hi DiagnosticUnderlineInfo gui=undercurl cterm=undercurl guisp=#3fa0ff
+  hi DiagnosticUnderlineHint gui=undercurl cterm=undercurl guisp=#909090
+  " A method or property, from the language server: normal text. Without this, the syntax file colors names like
+  " slice, every and apply as built-in JavaScript methods (red), also when they are Strudel methods
+  hi link @lsp.type.member Normal
+  " Keywords (return, if, else) in a soft red (gruvbox-material), so they do not look like errors.
+  " Errors, warnings and deleted lines in diffs keep the bright gruvbox red.
+  " Errors, warnings and deleted lines in diffs stay red.
+lua << LUAEOF
+  for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+    local red = hl.link == 'GruvboxRed' or hl.link == 'GruvboxRedBold'
+    local problem = name:find('Err') or name:find('Warn') or name:find('[Dd]iff') or name:find('Delete')
+      or name:find('Removed') or name:find('git') or name:find('Discarded') or name:find('NoEntries')
+      or name:find('ToggleOff') or name:find('Coc') or name:find('Syntastic') or name:find('ALE')
+    if red and not problem then vim.api.nvim_set_hl(0, name, { fg = '#ea6962', ctermfg = 167 }) end
+  end
+LUAEOF
+endfunction
+autocmd ColorScheme * call s:DiagnosticSquiggles()
+call s:DiagnosticSquiggles()
 
 set background=dark
 
@@ -105,6 +133,12 @@ inoremap <expr> <Esc> pumvisible() ? "\<C-e>" : "\<Esc>"
 inoremap <expr> <C-j> pumvisible() ? "\<C-n>" : "\<Down>"
 inoremap <expr> <C-k> pumvisible() ? "\<C-p>" : "\<Up>"
 inoremap <expr> <enter> pumvisible() ? "\<C-y>" : "\<Enter>"
+
+" Comment (<C-k><C-c>) and uncomment (<C-k><C-u>) with vim-commentary, like Rider. Both toggle the comment.
+nmap <C-k><C-c> gcc
+xmap <C-k><C-c> gc
+nmap <C-k><C-u> gcu
+xmap <C-k><C-u> gc
 
 
 "let g:lf_replace_netrw = 1 " Open lf when vim opens a directory
@@ -178,6 +212,18 @@ vim.lsp.config.pyright = {
 
 vim.lsp.enable('pyright')
 
+-- JavaScript and TypeScript. typescript-language-server (npm i -g) with TypeScript 6
+-- (npm i --prefix ~/.local/share/typescript6 typescript@6), because the server in TypeScript 7 does not have all the
+-- quick fixes yet, for example "Add missing function declaration". In ~/Music/strudel, tsconfig.json adds strudel.d.ts
+vim.lsp.config.ts_ls = {
+  cmd = { 'typescript-language-server', '--stdio' },
+  filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
+  root_markers = { 'tsconfig.json', 'jsconfig.json', 'package.json', '.git' },
+  init_options = { tsserver = { path = vim.fn.expand('~/.local/share/typescript6/node_modules/typescript/lib') } },
+}
+
+vim.lsp.enable('ts_ls')
+
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
     on_attach(vim.lsp.get_client_by_id(args.data.client_id), args.buf)
@@ -196,9 +242,15 @@ cmp.setup {
   },
 }
 
--- Preview image URL under cursor in a float (Kitty graphics protocol, in memory only)
+-- Auto-closing brackets and quotes, as in VS Code: { puts } after the cursor, and Enter between them puts the
+-- cursor on an indented line with } below
+require('nvim-autopairs').setup({})
+
+-- Preview image URL under cursor in a float (Kitty graphics protocol, in memory only).
+-- It closes after 15 s and opens at most once every 10 minutes (SHOW_MS, COOLDOWN_MS in the module).
 local url_image_preview = dofile(vim.fn.expand('~/vimfiles/lua/url_image_preview.lua'))
 vim.keymap.set('n', '<leader>ip', function()
+  vim.cmd('RandLine')
   -- width/height: start size as part of the editor (0 < n <= 1). While open: + or = zooms in 10%, - zooms out
   url_image_preview.preview({ width = 1, height = 1 })
 end, { desc = 'Preview image URL under cursor' })
