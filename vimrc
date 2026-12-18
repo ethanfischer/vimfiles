@@ -164,6 +164,7 @@ if has('nvim')
     nnoremap <leader>dt :lua vim.diagnostic.config({ virtual_text = not vim.diagnostic.config().virtual_text })<CR>
     " Strudel: <leader>mm plays and <leader>mp stops the dev page (~/Music/strudel/nvim.lua)
     autocmd BufRead,BufNewFile */Music/strudel/*.js,*/Music/strudel/*.ts luafile ~/Music/strudel/nvim.lua
+    autocmd BufRead,BufNewFile */Repos/strudel-sketches/*.js,*/Repos/strudel-sketches/*.ts luafile ~/Repos/strudel-sketches/nvim.lua
 endif
 
 " Disable CoC virtual text
