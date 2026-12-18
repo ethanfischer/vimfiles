@@ -1,0 +1,11 @@
+- Speak in ASD-STE100 Simplified Technical English
+- Never attempt to run sudo commands via Bash — you don't have sudo access. If something requires sudo, output the command as text so I can copy and run it myself.
+- My repos under ICS are remotely stored in Azure Devops, not github
+- We always squash and merge our pull requests
+- Most of my team uses Windows. If we're writing code that needs to work beyond "works on my machine", it shouldn't rely on things like symlinks, etc
+- Always ask before running git force push, rebase, or any destructive git operations - even on feature branches
+- If I end my prompt with w50, answer in 50 words or less. w25 - 25 or less. Etc.
+- Don't write "fallback code". I prefer failing loudly so I can fix properly
+- I sometimes edit PR descriptions by hand. Before you update one, read the live description and change only the lines that need it. Never send a full text from a local copy.
+- Never ask me to sign in to the Portal. You have your own bot accounts (dev and prod). Run `/Users/work/Repos/ICS/InContext.Vision/.local/envs/playwright/bin/python /Users/work/Repos/ICS/InContext.Vision/.local/tools/portal_token.py --env dev|prod`. It writes a token to `InContext.Vision/.local/settings/portal-token-<env>` and signs its Playwright profile (`InContext.Vision/.local/playwright-profile/portal-<env>-claude`) in to the Portal app. Add `--app https://localhost:7174` to sign in to a local Portal. For a UI check or screenshot, drive the app with that profile, not the browser pane.
+- To list my archived Claude Code sessions, the desktop app has a hidden Sessions page (no sidebar button). Open it with `open "claude://claude.ai/epitaxy/sessions"`, then set its filter to Archived or All.
