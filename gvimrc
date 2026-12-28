@@ -166,7 +166,8 @@ local on_attach = function(client, bufnr)
   buf_set_keymap('n', 'gD', '<cmd>lua vim.lsp.buf.declaration()<CR>', opts)
   buf_set_keymap('n', '<F12>', '<cmd>lua vim.lsp.buf.definition()<CR>', opts)
   buf_set_keymap('n', '<c-k><c-i>', '<cmd>lua vim.lsp.buf.hover()<CR>', opts)
-  buf_set_keymap('n', '<C-F12>', '<cmd>lua vim.lsp.buf.implementation()<CR>', opts)
+  -- The terminal sends Ctrl+F12 as F36
+  buf_set_keymap('n', '<F36>', '<cmd>lua vim.lsp.buf.implementation()<CR>', opts)
   buf_set_keymap('i', '<C-S-Space>', '<cmd>lua vim.lsp.buf.signature_help()<CR>', opts)
   buf_set_keymap('n', '<space>wa', '<cmd>lua vim.lsp.buf.add_workspace_folder()<CR>', opts)
   buf_set_keymap('n', '<space>wr', '<cmd>lua vim.lsp.buf.remove_workspace_folder()<CR>', opts)
@@ -175,6 +176,20 @@ local on_attach = function(client, bufnr)
   buf_set_keymap('n', '<F2>', '<cmd>lua vim.lsp.buf.rename()<CR>', opts)
   buf_set_keymap('n', '<C-.>', '<cmd>lua vim.lsp.buf.code_action()<CR>', opts)
   buf_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', opts)
+  -- Find all references, but not the declaration. One reference: go directly to it. The terminal sends Shift+F12 as F24
+  vim.keymap.set('n', '<F24>', function()
+    vim.lsp.buf.references({ includeDeclaration = false }, {
+      on_list = function(list)
+        vim.fn.setqflist({}, ' ', list)
+        if #list.items == 1 then
+          vim.cmd("normal! m'") -- Ctrl+O goes back
+          vim.cmd('silent cfirst') -- without "silent", nvim can stop at "Press ENTER"
+        else
+          vim.cmd('botright copen')
+        end
+      end,
+    })
+  end, { buffer = bufnr, silent = true })
   -- Updated diagnostic API calls for Neovim 0.11+
   buf_set_keymap('n', '<space>e', '<cmd>lua vim.diagnostic.open_float()<CR>', opts)
   buf_set_keymap('n', '[d', '<cmd>lua vim.diagnostic.goto_prev()<CR>', opts)
