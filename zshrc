@@ -479,3 +479,5 @@ wtprune() {
     local main; main=$(_wt_main) || return 1
     git -C "$main" worktree prune -v
 }
+
+killport() { kill -9 $(lsof -ti tcp:$1 -sTCP:LISTEN); }
